@@ -788,7 +788,7 @@ public sealed class NewfarmDirectoryTests
     /// A peer acts only on what the directory itself sends. A datagram from anywhere else naming the session, whose id
     /// every peer in it holds, neither stands the host down nor moves a client to another room.
     /// </summary>
-    [Fact(Skip = "MIGR-3, held for a decision: filtering by sender costs either about 150 bytes of garbage per received datagram (ReceiveFrom) or a socket pinned to its local address across a network change (Connect). Remove the skip to see it fail.")]
+    [Fact]
     public void APeerActsOnlyOnWhatTheDirectoryItselfSends()
     {
         using NewfarmTestHarness harness = new();

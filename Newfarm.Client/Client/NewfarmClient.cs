@@ -163,6 +163,19 @@ namespace Newfarm.Client
         /// </summary>
         private readonly byte[] _receiveBuffer = new byte[NewfarmWireFormat.MaximumDatagramSize];
 
+#if NET8_0_OR_GREATER
+        /// <summary>
+        /// Where the datagram just received came from, which the socket overwrites on every receive so that receiving
+        /// allocates nothing. Sized for the socket's address family.
+        /// </summary>
+        private SocketAddress? _senderSocketAddress;
+
+        /// <summary>
+        /// The directory's address bytes, which every sender is compared against.
+        /// </summary>
+        private byte[]? _serverAddressBytes;
+#endif
+
         /// <summary>
         /// The send buffer. Only ever used between building a message and handing it to the socket.
         /// </summary>
@@ -486,17 +499,27 @@ namespace Newfarm.Client
         private void SetServerEndPoint(IPAddress serverIpAddress)
         {
             _serverEndPoint = new(serverIpAddress, Config.ServerPort);
+#if NET8_0_OR_GREATER
+            _serverAddressBytes = serverIpAddress.GetAddressBytes();
+#endif
 
             if (_socket?.AddressFamily == serverIpAddress.AddressFamily)
                 return;
 
             _socket?.Dispose();
             _socket = new(serverIpAddress.AddressFamily, SocketType.Dgram, ProtocolType.Udp) { Blocking = false };
+#if NET8_0_OR_GREATER
+            _senderSocketAddress = new(serverIpAddress.AddressFamily);
+#endif
         }
 
         /// <summary>
-        /// Reads every datagram the socket has buffered.
+        /// Reads every datagram the socket has buffered, acting only on those the directory sent.
         /// </summary>
+        /// <remarks>
+        /// Every peer in a session holds its id, so a datagram from anywhere else naming the session could otherwise stand
+        /// the host down or send a client to another room.
+        /// </remarks>
         private void ReceiveAll()
         {
             if (_socket is null)
@@ -505,13 +528,14 @@ namespace Newfarm.Client
             while (true)
             {
                 int receivedLength;
+                bool isFromServer;
 
                 try
                 {
                     if (_socket.Available == 0)
                         return;
 
-                    receivedLength = _socket.Receive(_receiveBuffer, SocketFlags.None);
+                    receivedLength = ReceiveDatagram(out isFromServer);
                 }
                 catch (SocketException)
                 {
@@ -525,8 +549,42 @@ namespace Newfarm.Client
                 if (receivedLength <= 0)
                     return;
 
+                if (!isFromServer)
+                    continue;
+
                 HandleDatagram(new(_receiveBuffer, 0, receivedLength));
             }
+        }
+
+        /// <summary>
+        /// Receives one datagram into the receive buffer.
+        /// </summary>
+        /// <param name="isFromServer">Whether the directory sent it.</param>
+        /// <returns>How many bytes were received.</returns>
+        private int ReceiveDatagram(out bool isFromServer)
+        {
+#if NET8_0_OR_GREATER
+            int receivedLength = _socket!.ReceiveFrom(_receiveBuffer, SocketFlags.None, _senderSocketAddress!);
+
+            // Every platform lays the port out at bytes 2 and 3 in network order, with the IPv4 address after it at byte 4,
+            // or an IPv6 address after the flow label at byte 8.
+            ReadOnlySpan<byte> sender = _senderSocketAddress!.Buffer.Span;
+            int addressOffset = _serverAddressBytes!.Length == 4 ? 4 : 8;
+
+            isFromServer = ((sender[2] << 8) | sender[3]) == _serverEndPoint!.Port && sender.Slice(addressOffset, _serverAddressBytes.Length).SequenceEqual(_serverAddressBytes);
+
+            return receivedLength;
+#else
+            /* Unity's runtime cannot report a sender without creating an endpoint for it. The directory only sends while a
+             * session is opening or changing host, so this costs nothing during play. */
+            EndPoint senderEndPoint = _serverEndPoint!;
+
+            int receivedLength = _socket!.ReceiveFrom(_receiveBuffer, ref senderEndPoint);
+
+            isFromServer = senderEndPoint.Equals(_serverEndPoint);
+
+            return receivedLength;
+#endif
         }
 
         /// <summary>
