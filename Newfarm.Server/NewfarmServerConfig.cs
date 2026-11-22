@@ -51,7 +51,7 @@ public sealed class NewfarmServerConfig
     /// newfarm, so the window is sized against a relay's host timeout, not against
     /// <see cref="HostTimeoutMilliseconds"/>.
     /// </remarks>
-    public uint HostlessGraceMilliseconds = 120000;
+    public uint HostlessGraceMilliseconds = 60000;
 
     /// <summary>
     /// How long a challenged host has to publish a credential before that challenge round is closed against it.
@@ -119,7 +119,7 @@ public sealed class NewfarmServerConfig
     /// carrier-grade NAT lets only this many of its players host at once. An operator serving players like that should
     /// raise it.
     /// </remarks>
-    public int MaximumSessionsPerAddress = 8;
+    public int MaximumSessionsPerAddress = 4;
 
     /// <summary>
     /// The most peers that may be waiting on one session.
