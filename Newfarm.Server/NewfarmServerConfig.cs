@@ -109,7 +109,7 @@ public sealed class NewfarmServerConfig
 
     /// <summary>
     /// The most sessions one address may hold at once, each counted against the address that asked for it until newfarm
-    /// forgets the session.
+    /// forgets the session. An IPv6 address counts by its /64.
     /// <see cref="UnlimitedSessionsPerAddress"/> removes the cap.
     /// </summary>
     /// <remarks>
@@ -146,7 +146,7 @@ public sealed class NewfarmServerConfig
     public uint RequestBurstPerPeer = 64;
 
     /// <summary>
-    /// How many requests a second one machine may send before the rest are dropped.
+    /// How many requests a second one machine may send before the rest are dropped. An IPv6 address counts by its /64.
     /// </summary>
     /// <remarks>
     /// Deliberately loose, because an address is not a peer. A school, an office or a carrier-grade NAT puts hundreds

@@ -7,6 +7,7 @@ using System.Net.Sockets;
 using System.Reflection;
 using System.Threading;
 using Newfarm.Client;
+using Newfarm.Server;
 using Newfarm.Wire;
 
 namespace Newfarm.Tests;
@@ -1352,6 +1353,48 @@ public sealed class NewfarmDirectoryTests
         Assert.Empty(host.Refusals);
         Assert.NotNull(host.CreatedIdentity);
         Assert.True(attackerSessionCount < MaximumConcurrentSessions, $"One address was given [{attackerSessionCount}] sessions, every place the directory had.");
+    }
+
+    /// <summary>
+    /// An IPv6 machine can send from any address in its /64, so the whole /64 holds one address's share of sessions. IPv4
+    /// senders, which the dual-stack socket reports as IPv4-mapped addresses sharing one /64, still hold a share each.
+    /// </summary>
+    [Fact]
+    public void AnIPv6SenderHoldsSessionsByItsPrefix()
+    {
+        NewfarmSessionRegistry registry = new(new() { MaximumSessionsPerAddress = 1 });
+
+        bool[] created =
+        [
+            registry.TryCreateSession(new(IPAddress.Parse("2001:db8:0:1::1"), 50000), 0, out _),
+            registry.TryCreateSession(new(IPAddress.Parse("2001:db8:0:1::2"), 50001), 0, out _),
+            registry.TryCreateSession(new(IPAddress.Parse("2001:db8:0:2::1"), 50000), 0, out _),
+            registry.TryCreateSession(new(IPAddress.Parse("::ffff:203.0.113.1"), 50000), 0, out _),
+            registry.TryCreateSession(new(IPAddress.Parse("::ffff:203.0.113.2"), 50000), 0, out _),
+        ];
+
+        // The second shares the first's /64, the third is the next /64 along, and the last two are different IPv4 senders.
+        Assert.Equal(new[] { true, false, true, true, true }, created);
+    }
+
+    /// <summary>
+    /// The same for the request allowance: a whole IPv6 /64 spends one allowance, and each IPv4 sender has its own.
+    /// </summary>
+    [Fact]
+    public void AnIPv6SenderSpendsOneAllowanceAcrossItsPrefix()
+    {
+        NewfarmRequestLimiter limiter = new(new() { MaximumRequestsPerSecondPerAddress = 1, RequestBurstPerAddress = 1 });
+
+        bool[] admitted =
+        [
+            limiter.TryAdmit(new(IPAddress.Parse("2001:db8:0:1::1"), 50000), 0),
+            limiter.TryAdmit(new(IPAddress.Parse("2001:db8:0:1::2"), 50001), 0),
+            limiter.TryAdmit(new(IPAddress.Parse("2001:db8:0:2::1"), 50000), 0),
+            limiter.TryAdmit(new(IPAddress.Parse("::ffff:203.0.113.1"), 50000), 0),
+            limiter.TryAdmit(new(IPAddress.Parse("::ffff:203.0.113.2"), 50000), 0),
+        ];
+
+        Assert.Equal(new[] { true, false, true, true, true }, admitted);
     }
 
     /// <summary>

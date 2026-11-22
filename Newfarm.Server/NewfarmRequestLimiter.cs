@@ -28,10 +28,10 @@ internal sealed class NewfarmRequestLimiter
     private readonly Dictionary<IPEndPoint, NewfarmTokenBucket> _bucketsByEndPoint = [];
 
     /// <summary>
-    /// A bucket per machine, keyed by address alone, so changing source port does not buy an attacker a fresh
-    /// allowance.
+    /// A bucket per machine, keyed by address alone and an IPv6 address by its /64, so changing source port, or source
+    /// address within the /64, does not buy an attacker a fresh allowance.
     /// </summary>
-    private readonly Dictionary<IPAddress, NewfarmTokenBucket> _bucketsByAddress = [];
+    private readonly Dictionary<NewfarmAddressKey, NewfarmTokenBucket> _bucketsByAddress = [];
 
     /// <summary>
     /// Reused by <see cref="Sweep"/> to collect what to forget, so a sweep allocates nothing.
@@ -41,7 +41,7 @@ internal sealed class NewfarmRequestLimiter
     /// <summary>
     /// Reused by <see cref="Sweep"/> to collect which addresses to forget.
     /// </summary>
-    private readonly List<IPAddress> _lapsedAddresses = [];
+    private readonly List<NewfarmAddressKey> _lapsedAddresses = [];
 
     /// <summary>
     /// Creates a limiter bound to the supplied configuration.
@@ -60,7 +60,7 @@ internal sealed class NewfarmRequestLimiter
     /// <returns><see langword="true"/> when the request should be acted on.</returns>
     public bool TryAdmit(IPEndPoint senderEndPoint, long nowMilliseconds)
     {
-        if (!TryAdmitAddress(senderEndPoint.Address, nowMilliseconds))
+        if (!TryAdmitAddress(NewfarmAddressKey.Create(senderEndPoint.Address), nowMilliseconds))
             return false;
 
         return TryAdmitEndPoint(senderEndPoint, nowMilliseconds);
@@ -87,7 +87,7 @@ internal sealed class NewfarmRequestLimiter
 
         _lapsedAddresses.Clear();
 
-        foreach (KeyValuePair<IPAddress, NewfarmTokenBucket> entry in _bucketsByAddress)
+        foreach (KeyValuePair<NewfarmAddressKey, NewfarmTokenBucket> entry in _bucketsByAddress)
         {
             if (nowMilliseconds - entry.Value.LastRequestMilliseconds < _config.LimiterIdleForgetMilliseconds)
                 continue;
@@ -102,10 +102,10 @@ internal sealed class NewfarmRequestLimiter
     /// <summary>
     /// Takes one request's worth of a machine's allowance.
     /// </summary>
-    /// <param name="senderAddress">The address the datagram came from.</param>
+    /// <param name="senderAddress">The key of the address the datagram came from.</param>
     /// <param name="nowMilliseconds">The current <see cref="NewfarmClock.Milliseconds"/> reading.</param>
     /// <returns><see langword="true"/> when the request is within the address's allowance.</returns>
-    private bool TryAdmitAddress(IPAddress senderAddress, long nowMilliseconds)
+    private bool TryAdmitAddress(NewfarmAddressKey senderAddress, long nowMilliseconds)
     {
         if (_bucketsByAddress.TryGetValue(senderAddress, out NewfarmTokenBucket bucket))
         {

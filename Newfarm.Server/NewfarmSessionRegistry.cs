@@ -24,10 +24,11 @@ internal sealed class NewfarmSessionRegistry
     private readonly Dictionary<ulong, NewfarmSession> _sessionsById = [];
 
     /// <summary>
-    /// How many sessions each address holds, counted against <see cref="NewfarmSession.CreatorAddress"/>, so no one
-    /// address can fill the directory. An address holding none has no entry, which bounds this by the sessions held.
+    /// How many sessions each address holds, counted against <see cref="NewfarmSession.CreatorAddress"/> and an IPv6
+    /// address by its /64, so no one address can fill the directory. An address holding none has no entry, which bounds
+    /// this by the sessions held.
     /// </summary>
-    private readonly Dictionary<IPAddress, int> _sessionCountsByAddress = [];
+    private readonly Dictionary<NewfarmAddressKey, int> _sessionCountsByAddress = [];
 
     /// <summary>
     /// The configuration the timings and caps are read from.
@@ -64,7 +65,9 @@ internal sealed class NewfarmSessionRegistry
             return false;
         }
 
-        _sessionCountsByAddress.TryGetValue(hostEndPoint.Address, out int addressSessionCount);
+        NewfarmAddressKey creatorAddress = NewfarmAddressKey.Create(hostEndPoint.Address);
+
+        _sessionCountsByAddress.TryGetValue(creatorAddress, out int addressSessionCount);
 
         if (_config.MaximumSessionsPerAddress is not NewfarmServerConfig.UnlimitedSessionsPerAddress && addressSessionCount >= _config.MaximumSessionsPerAddress)
         {
@@ -78,7 +81,7 @@ internal sealed class NewfarmSessionRegistry
         session = new NewfarmSession(sessionId, hostEndPoint, nowMilliseconds);
 
         _sessionsById.Add(sessionId, session);
-        _sessionCountsByAddress[hostEndPoint.Address] = addressSessionCount + 1;
+        _sessionCountsByAddress[creatorAddress] = addressSessionCount + 1;
 
         return true;
     }
@@ -512,7 +515,7 @@ internal sealed class NewfarmSessionRegistry
     {
         _sessionsById.Remove(session.SessionId);
 
-        IPAddress creatorAddress = session.CreatorAddress;
+        NewfarmAddressKey creatorAddress = NewfarmAddressKey.Create(session.CreatorAddress);
         int addressSessionCount = _sessionCountsByAddress[creatorAddress] - 1;
 
         if (addressSessionCount == 0)
