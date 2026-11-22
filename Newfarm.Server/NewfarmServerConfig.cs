@@ -114,11 +114,12 @@ public sealed class NewfarmServerConfig
     /// </summary>
     /// <remarks>
     /// Asking for a session costs one datagram, and a session nobody heartbeats is held for the hostless grace, so without
-    /// this one machine asking over and over could fill the directory and hold it full. Deliberately loose, for the same
-    /// reason as <see cref="MaximumRequestsPerSecondPerAddress"/>: a school, an office or a carrier-grade NAT puts many
-    /// hosts behind one address, and this sits well above the several hundred players that rate is sized for.
+    /// this one machine asking over and over could fill the directory and hold it full. One machine never hosts more than
+    /// a few sessions, but every host behind a shared IPv4 address counts against the same cap: a school, an office or a
+    /// carrier-grade NAT lets only this many of its players host at once. An operator serving players like that should
+    /// raise it.
     /// </remarks>
-    public int MaximumSessionsPerAddress = 1024;
+    public int MaximumSessionsPerAddress = 8;
 
     /// <summary>
     /// The most peers that may be waiting on one session.

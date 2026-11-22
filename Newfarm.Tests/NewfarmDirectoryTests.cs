@@ -129,7 +129,8 @@ public sealed class NewfarmDirectoryTests
     [Fact]
     public void SessionIdsAreUnpredictableAndDistinct()
     {
-        using NewfarmTestHarness harness = new();
+        // Every host here shares the loopback address, and there are more of them than one address may hold.
+        using NewfarmTestHarness harness = new(config => config.MaximumSessionsPerAddress = NewfarmServerConfig.UnlimitedSessionsPerAddress);
 
         HashSet<ulong> sessionIds = [];
 
@@ -1293,14 +1294,15 @@ public sealed class NewfarmDirectoryTests
 
     /// <summary>
     /// The limits are there for abuse and abuse alone. A great many peers sharing one address is ordinary: a school,
-    /// an office, a carrier-grade NAT. Every one of them has to be served.
+    /// an office, a carrier-grade NAT. Every one of them has to be served, though only as many as the address may hold
+    /// sessions for can host at once.
     /// </summary>
     [Fact]
     public void ManyPeersBehindOneAddressAreAllServed()
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmTestPeer[] hosts = new NewfarmTestPeer[48];
+        NewfarmTestPeer[] hosts = new NewfarmTestPeer[harness.Server.Config.MaximumSessionsPerAddress];
 
         for (int i = 0; i < hosts.Length; i++)
         {
@@ -1309,12 +1311,27 @@ public sealed class NewfarmDirectoryTests
             hosts[i].Client.CreateSession();
         }
 
-        harness.PumpUntil(() => AllHaveIdentity(hosts), NewfarmTestHarness.WaitTimeout, "every peer sharing the address to be given a session");
-
-        Assert.Equal(hosts.Length, harness.Server.SessionCount);
+        harness.PumpUntil(() => AllHaveIdentity(hosts), NewfarmTestHarness.WaitTimeout, "every host sharing the address to be given a session");
 
         for (int i = 0; i < hosts.Length; i++)
-            Assert.Empty(hosts[i].Refusals);
+            hosts[i].Client.PublishCredential(AdapterTag, $"ROOM-{i}");
+
+        harness.PumpFor(TimeSpan.FromMilliseconds(200));
+
+        NewfarmTestPeer[] players = new NewfarmTestPeer[40];
+
+        for (int i = 0; i < players.Length; i++)
+        {
+            players[i] = harness.CreatePeer();
+
+            players[i].Client.AwaitSession(hosts[i % hosts.Length].CreatedIdentity!.Value);
+        }
+
+        harness.PumpUntil(() => players.All(player => player.ReceivedCredential is not null), NewfarmTestHarness.WaitTimeout, "every player sharing the address to be handed its host's room");
+
+        Assert.Equal(hosts.Length, harness.Server.SessionCount);
+        Assert.All(hosts, host => Assert.Empty(host.Refusals));
+        Assert.All(players, player => Assert.Empty(player.Refusals));
     }
 
     /// <summary>
