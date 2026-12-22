@@ -250,11 +250,11 @@ internal sealed class NewfarmRawPeer : IDisposable
 
         for (int i = 0; i < sessionCount; i++)
         {
-            int length = NewfarmWireFormat.WriteType(_sendBuffer, NewfarmPacketType.CreateSession);
+            int length = NewfarmWireFormat.WriteType(_sendBuffer, NewfarmPacketType.OpenSession);
 
             Send(length);
 
-            if (TryReceive(out NewfarmPacketType newfarmPacketType, out ulong sessionId, out uint _) && newfarmPacketType is NewfarmPacketType.SessionCreated)
+            if (TryReceive(out NewfarmPacketType newfarmPacketType, out ulong sessionId, out uint _) && newfarmPacketType is NewfarmPacketType.SessionOpened)
                 sessionIds.Add(sessionId);
         }
 

@@ -22,12 +22,28 @@ namespace Newfarm.Client
         /// <summary>
         /// Raised when newfarm has opened a session, carrying the identity the host must distribute to its clients.
         /// </summary>
-        public event NewfarmSessionCreatedHandler? SessionCreated;
+        public event NewfarmSessionOpenedHandler? SessionOpened;
 
         /// <summary>
         /// Receives the identity of a newly opened session.
         /// </summary>
         /// <param name="identity">The identity to distribute to clients.</param>
+        public delegate void NewfarmSessionOpenedHandler(NewfarmSessionIdentity identity);
+
+        /// <summary>
+        /// The former name of <see cref="SessionOpened"/>.
+        /// </summary>
+        [Obsolete("SessionCreated was renamed to SessionOpened; use SessionOpened instead.")]
+        public event NewfarmSessionCreatedHandler? SessionCreated
+        {
+            add => SessionOpened += value is null ? null : new NewfarmSessionOpenedHandler(value);
+            remove => SessionOpened -= value is null ? null : new NewfarmSessionOpenedHandler(value);
+        }
+
+        /// <summary>
+        /// The former name of <see cref="NewfarmSessionOpenedHandler"/>.
+        /// </summary>
+        [Obsolete("NewfarmSessionCreatedHandler was renamed to NewfarmSessionOpenedHandler; use NewfarmSessionOpenedHandler instead.")]
         public delegate void NewfarmSessionCreatedHandler(NewfarmSessionIdentity identity);
 
         /// <summary>
@@ -87,12 +103,28 @@ namespace Newfarm.Client
         /// <summary>
         /// Raised when newfarm has handed over the credential the session now lives at.
         /// </summary>
-        public event NewfarmCredentialAvailableHandler? CredentialAvailable;
+        public event NewfarmCredentialReceivedHandler? CredentialReceived;
 
         /// <summary>
         /// Receives the credential a session now lives at.
         /// </summary>
         /// <param name="credential">Where the session lives, and which service it lives on.</param>
+        public delegate void NewfarmCredentialReceivedHandler(NewfarmCredential credential);
+
+        /// <summary>
+        /// The former name of <see cref="CredentialReceived"/>.
+        /// </summary>
+        [Obsolete("CredentialAvailable was renamed to CredentialReceived; use CredentialReceived instead.")]
+        public event NewfarmCredentialAvailableHandler? CredentialAvailable
+        {
+            add => CredentialReceived += value is null ? null : new NewfarmCredentialReceivedHandler(value);
+            remove => CredentialReceived -= value is null ? null : new NewfarmCredentialReceivedHandler(value);
+        }
+
+        /// <summary>
+        /// The former name of <see cref="NewfarmCredentialReceivedHandler"/>.
+        /// </summary>
+        [Obsolete("NewfarmCredentialAvailableHandler was renamed to NewfarmCredentialReceivedHandler; use NewfarmCredentialReceivedHandler instead.")]
         public delegate void NewfarmCredentialAvailableHandler(NewfarmCredential credential);
 
         /// <summary>
@@ -108,18 +140,34 @@ namespace Newfarm.Client
         public delegate void NewfarmRefusedHandler(NewfarmRefusalReason newfarmRefusalReason);
 
         /// <summary>
-        /// Raised from <see cref="Poll"/> when looking up <see cref="NewfarmClientConfig.ServerAddress"/> fails or finds no address.
+        /// Raised from <see cref="Poll"/> when looking up <see cref="NewfarmClientConfig.DirectoryAddress"/> fails or finds no address.
         /// </summary>
         /// <remarks>
         /// Nothing reaches the directory until a lookup succeeds, unless an earlier session's lookup already found it, so the request in
         /// progress goes unanswered and its caller times out as it would for a directory that is down. The next session looks it up again.
         /// </remarks>
-        public event NewfarmServerLookupFailedHandler? ServerLookupFailed;
+        public event NewfarmDirectoryLookupFailedHandler? DirectoryLookupFailed;
 
         /// <summary>
-        /// Handles <see cref="ServerLookupFailed"/>.
+        /// Handles <see cref="DirectoryLookupFailed"/>.
         /// </summary>
         /// <param name="message">Names the host and why its lookup failed.</param>
+        public delegate void NewfarmDirectoryLookupFailedHandler(string message);
+
+        /// <summary>
+        /// The former name of <see cref="DirectoryLookupFailed"/>.
+        /// </summary>
+        [Obsolete("ServerLookupFailed was renamed to DirectoryLookupFailed; use DirectoryLookupFailed instead.")]
+        public event NewfarmServerLookupFailedHandler? ServerLookupFailed
+        {
+            add => DirectoryLookupFailed += value is null ? null : new NewfarmDirectoryLookupFailedHandler(value);
+            remove => DirectoryLookupFailed -= value is null ? null : new NewfarmDirectoryLookupFailedHandler(value);
+        }
+
+        /// <summary>
+        /// The former name of <see cref="NewfarmDirectoryLookupFailedHandler"/>.
+        /// </summary>
+        [Obsolete("NewfarmServerLookupFailedHandler was renamed to NewfarmDirectoryLookupFailedHandler; use NewfarmDirectoryLookupFailedHandler instead.")]
         public delegate void NewfarmServerLookupFailedHandler(string message);
 
         /// <summary>
@@ -134,7 +182,7 @@ namespace Newfarm.Client
 
         /// <summary>
         /// The session the client holds, valid once <see cref="Mode"/> has left
-        /// <see cref="NewfarmClientMode.Idle"/> and <see cref="NewfarmClientMode.CreatingSession"/>.
+        /// <see cref="NewfarmClientMode.Idle"/> and <see cref="NewfarmClientMode.OpeningSession"/>.
         /// </summary>
         public NewfarmSessionIdentity Identity { get; private set; }
 
@@ -154,7 +202,7 @@ namespace Newfarm.Client
         private Task<IPAddress[]>? _serverLookup;
 
         /// <summary>
-        /// Whether <see cref="NewfarmClientConfig.ServerAddress"/> is an IP address, which is never looked up.
+        /// Whether <see cref="NewfarmClientConfig.DirectoryAddress"/> is an IP address, which is never looked up.
         /// </summary>
         private readonly bool _isServerAddressIp;
 
@@ -233,28 +281,34 @@ namespace Newfarm.Client
         {
             Config = config ?? throw new ArgumentNullException(nameof(config));
 
-            _isServerAddressIp = IPAddress.TryParse(Config.ServerAddress, out IPAddress? serverIpAddress);
+            _isServerAddressIp = IPAddress.TryParse(Config.DirectoryAddress, out IPAddress? serverIpAddress);
 
             if (_isServerAddressIp)
                 SetServerEndPoint(serverIpAddress!);
         }
 
         /// <summary>
-        /// Asks newfarm for a session. The identity arrives through <see cref="SessionCreated"/>, after which the peer
+        /// Asks newfarm for a session. The identity arrives through <see cref="SessionOpened"/>, after which the peer
         /// is treated as hosting and is heartbeated for.
         /// </summary>
-        public void CreateSession()
+        public void OpenSession()
         {
             LookUpServerAddress(isSessionStart: true);
 
-            Mode = NewfarmClientMode.CreatingSession;
+            Mode = NewfarmClientMode.OpeningSession;
 
-            BeginRequest(NewfarmPacketType.CreateSession);
+            BeginRequest(NewfarmPacketType.OpenSession);
         }
 
         /// <summary>
+        /// The former name of <see cref="OpenSession"/>.
+        /// </summary>
+        [Obsolete("CreateSession was renamed to OpenSession; use OpenSession instead.")]
+        public void CreateSession() => OpenSession();
+
+        /// <summary>
         /// Joins the waiting set for a session whose host has been lost. The peer is either elected, through
-        /// <see cref="ElectedToHost"/>, or told where the session moved to, through <see cref="CredentialAvailable"/>.
+        /// <see cref="ElectedToHost"/>, or told where the session moved to, through <see cref="CredentialReceived"/>.
         /// </summary>
         /// <param name="identity">The identity the peer was given by the host.</param>
         public void AwaitSession(NewfarmSessionIdentity identity)
@@ -466,16 +520,16 @@ namespace Newfarm.Client
 
             try
             {
-                _serverLookup = Dns.GetHostAddressesAsync(Config.ServerAddress);
+                _serverLookup = Dns.GetHostAddressesAsync(Config.DirectoryAddress);
             }
             catch (Exception exception) when (exception is SocketException or ArgumentException)
             {
-                ServerLookupFailed?.Invoke($"The DNS lookup of newfarm directory [{Config.ServerAddress}] failed: {exception.Message}");
+                DirectoryLookupFailed?.Invoke($"The DNS lookup of newfarm directory [{Config.DirectoryAddress}] failed: {exception.Message}");
             }
         }
 
         /// <summary>
-        /// Takes the address a finished lookup found, or raises <see cref="ServerLookupFailed"/> when it found none.
+        /// Takes the address a finished lookup found, or raises <see cref="DirectoryLookupFailed"/> when it found none.
         /// </summary>
         private void CompleteServerLookup()
         {
@@ -485,9 +539,9 @@ namespace Newfarm.Client
             _serverLookup = null;
 
             if (serverLookup.IsFaulted)
-                ServerLookupFailed?.Invoke($"The DNS lookup of newfarm directory [{Config.ServerAddress}] failed: {serverLookup.Exception!.GetBaseException().Message}");
+                DirectoryLookupFailed?.Invoke($"The DNS lookup of newfarm directory [{Config.DirectoryAddress}] failed: {serverLookup.Exception!.GetBaseException().Message}");
             else if (serverLookup.IsCanceled || serverLookup.Result.Length == 0)
-                ServerLookupFailed?.Invoke($"The DNS lookup of newfarm directory [{Config.ServerAddress}] returned no addresses.");
+                DirectoryLookupFailed?.Invoke($"The DNS lookup of newfarm directory [{Config.DirectoryAddress}] returned no addresses.");
             else
                 SetServerEndPoint(serverLookup.Result[0]);
         }
@@ -498,7 +552,7 @@ namespace Newfarm.Client
         /// <param name="serverIpAddress">The directory's address.</param>
         private void SetServerEndPoint(IPAddress serverIpAddress)
         {
-            _serverEndPoint = new(serverIpAddress, Config.ServerPort);
+            _serverEndPoint = new(serverIpAddress, Config.DirectoryPort);
 #if NET8_0_OR_GREATER
             _serverAddressBytes = serverIpAddress.GetAddressBytes();
 #endif
@@ -598,8 +652,8 @@ namespace Newfarm.Client
 
             switch (newfarmPacketType)
             {
-                case NewfarmPacketType.SessionCreated:
-                    HandleSessionCreated(datagram);
+                case NewfarmPacketType.SessionOpened:
+                    HandleSessionOpened(datagram);
                     break;
 
                 case NewfarmPacketType.ElectHost:
@@ -644,7 +698,7 @@ namespace Newfarm.Client
         /// Adopts a newly opened session and reports its identity.
         /// </summary>
         /// <param name="datagram">The bytes received.</param>
-        private void HandleSessionCreated(ReadOnlySpan<byte> datagram)
+        private void HandleSessionOpened(ReadOnlySpan<byte> datagram)
         {
             if (!NewfarmWireFormat.TryReadSessionEpoch(datagram, out ulong sessionId, out uint epoch))
                 return;
@@ -652,7 +706,7 @@ namespace Newfarm.Client
             /* Only the first answer is taken. Over a slow link the request is retried before that answer arrives, and newfarm opens
              * a session for every copy, so adopting a later answer swapped the host onto a session it had published nothing for
              * while its clients held the first. The ones not taken go quiet and newfarm forgets them. */
-            if (Mode is not NewfarmClientMode.CreatingSession)
+            if (Mode is not NewfarmClientMode.OpeningSession)
                 return;
 
             Identity = new(sessionId, epoch);
@@ -662,7 +716,7 @@ namespace Newfarm.Client
             _nextRequestRetryMilliseconds = 0;
             _nextHeartbeatMilliseconds = 0;
 
-            SessionCreated?.Invoke(Identity);
+            SessionOpened?.Invoke(Identity);
         }
 
         /// <summary>
@@ -727,7 +781,7 @@ namespace Newfarm.Client
             _outstandingRequest = default;
             _nextRequestRetryMilliseconds = 0;
 
-            CredentialAvailable?.Invoke(new(adapterTag, credential, epoch));
+            CredentialReceived?.Invoke(new(adapterTag, credential, epoch));
         }
 
         /// <summary>
@@ -754,7 +808,7 @@ namespace Newfarm.Client
             if (!NewfarmWireFormat.TryReadRefused(datagram, out ulong sessionId, out NewfarmRefusalReason newfarmRefusalReason))
                 return;
 
-            // A refusal naming no session answers a request that named none either, which is only ever CreateSession.
+            // A refusal naming no session answers a request that named none either, which is only ever OpenSession.
             if (sessionId is not 0 && sessionId != Identity.SessionId)
                 return;
 
@@ -845,7 +899,7 @@ namespace Newfarm.Client
         /// <param name="nowMilliseconds">The current <see cref="NewfarmClock.Milliseconds"/> reading.</param>
         private void SendHeartbeatIfDue(long nowMilliseconds)
         {
-            if (Mode is NewfarmClientMode.Idle or NewfarmClientMode.CreatingSession)
+            if (Mode is NewfarmClientMode.Idle or NewfarmClientMode.OpeningSession)
                 return;
 
             if (nowMilliseconds < _nextHeartbeatMilliseconds)
@@ -876,9 +930,9 @@ namespace Newfarm.Client
 
             _nextRequestRetryMilliseconds = nowMilliseconds + Config.RequestRetryIntervalMilliseconds;
 
-            if (_outstandingRequest is NewfarmPacketType.CreateSession)
+            if (_outstandingRequest is NewfarmPacketType.OpenSession)
             {
-                SendType(NewfarmPacketType.CreateSession);
+                SendType(NewfarmPacketType.OpenSession);
 
                 return;
             }
@@ -902,7 +956,7 @@ namespace Newfarm.Client
             _outstandingRequest = newfarmPacketType;
             _nextRequestRetryMilliseconds = NewfarmClock.Milliseconds + Config.RequestRetryIntervalMilliseconds;
 
-            if (newfarmPacketType is NewfarmPacketType.CreateSession)
+            if (newfarmPacketType is NewfarmPacketType.OpenSession)
             {
                 SendType(newfarmPacketType);
 

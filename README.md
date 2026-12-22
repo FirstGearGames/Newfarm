@@ -25,13 +25,13 @@ It knows nothing about any relay. The credential it hands out is opaque text plu
 NewfarmClient directory = new(new NewfarmClientConfig(new IPEndPoint(directoryAddress, 47778)));
 
 // Host: get a session, distribute the id, publish where the room is.
-directory.SessionCreated += identity => SendToEveryClient(identity.SessionId);
-directory.CreateSession();
+directory.SessionOpened += identity => SendToEveryClient(identity.SessionId);
+directory.OpenSession();
 // ... create your room, then ...
 directory.PublishCredential("blitzrelay", roomCode);
 
 // Client: hold the id, and come back with it when the host is lost.
-directory.CredentialAvailable += credential => JoinRoom(credential.Credential);
+directory.CredentialReceived += credential => JoinRoom(credential.Credential);
 directory.ElectedToHost += epoch => { CreateRoom(); directory.PublishCredential("blitzrelay", roomCode); };
 directory.AwaitSession(new NewfarmSessionIdentity(sessionId, epoch: 0));
 

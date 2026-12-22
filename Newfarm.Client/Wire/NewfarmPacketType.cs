@@ -1,4 +1,6 @@
-﻿namespace Newfarm.Wire
+﻿using System;
+
+namespace Newfarm.Wire
 {
     /// <summary>
     /// The leading byte of every newfarm datagram, identifying what the rest of the payload contains.
@@ -13,7 +15,7 @@
         /// A peer asks newfarm to open a session for it. Carries no payload, because newfarm has no interest in who is
         /// asking.
         /// </summary>
-        CreateSession = 0xA0,
+        OpenSession = 0xA0,
 
         /// <summary>
         /// The hosting peer reports that it is still hosting, which is what stops newfarm electing a replacement.
@@ -70,7 +72,7 @@
         /// <summary>
         /// Newfarm returns the identity of a newly opened session, which the host is then responsible for distributing.
         /// </summary>
-        SessionCreated = 0xB0,
+        SessionOpened = 0xB0,
 
         /// <summary>
         /// Newfarm tells a waiting peer to host the session, and by when it has to report a credential.
@@ -122,5 +124,17 @@
         /// newfarm went on to elect somebody else.
         /// </remarks>
         CredentialAccepted = 0xB8,
+
+        /// <summary>
+        /// The former name of <see cref="OpenSession"/>.
+        /// </summary>
+        [Obsolete("CreateSession was renamed to OpenSession; use OpenSession instead.")]
+        CreateSession = OpenSession,
+
+        /// <summary>
+        /// The former name of <see cref="SessionOpened"/>.
+        /// </summary>
+        [Obsolete("SessionCreated was renamed to SessionOpened; use SessionOpened instead.")]
+        SessionCreated = SessionOpened
     }
 }

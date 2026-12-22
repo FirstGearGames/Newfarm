@@ -1,4 +1,6 @@
-﻿namespace Newfarm.Wire
+﻿using System;
+
+namespace Newfarm.Wire
 {
     /// <summary>
     /// Why newfarm refused a request, carried by <see cref="NewfarmPacketType.Refused"/>.
@@ -17,11 +19,17 @@
         /// <summary>
         /// Newfarm is already holding as many sessions as it is configured to allow.
         /// </summary>
-        ServerAtCapacity = 1,
+        DirectoryAtCapacity = 1,
 
         /// <summary>
         /// The session already has as many peers waiting on it as it is configured to allow.
         /// </summary>
         SessionFull = 2,
+
+        /// <summary>
+        /// The former name of <see cref="DirectoryAtCapacity"/>.
+        /// </summary>
+        [Obsolete("ServerAtCapacity was renamed to DirectoryAtCapacity; use DirectoryAtCapacity instead.")]
+        ServerAtCapacity = DirectoryAtCapacity
     }
 }

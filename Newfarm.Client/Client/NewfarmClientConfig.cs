@@ -14,12 +14,24 @@ namespace Newfarm.Client
         /// The newfarm directory's IP address or host name.
         /// </summary>
         /// <remarks>A host name is looked up through DNS each time a session is opened or joined. An IP address is never looked up.</remarks>
-        public string ServerAddress { get; }
+        public string DirectoryAddress { get; }
 
         /// <summary>
         /// The port the newfarm directory listens on.
         /// </summary>
-        public ushort ServerPort { get; }
+        public ushort DirectoryPort { get; }
+
+        /// <summary>
+        /// The former name of <see cref="DirectoryAddress"/>.
+        /// </summary>
+        [Obsolete("ServerAddress was renamed to DirectoryAddress; use DirectoryAddress instead.")]
+        public string ServerAddress => DirectoryAddress;
+
+        /// <summary>
+        /// The former name of <see cref="DirectoryPort"/>.
+        /// </summary>
+        [Obsolete("ServerPort was renamed to DirectoryPort; use DirectoryPort instead.")]
+        public ushort ServerPort => DirectoryPort;
 
         /// <summary>
         /// How often the client tells newfarm it is still hosting.
@@ -54,18 +66,18 @@ namespace Newfarm.Client
         /// <summary>
         /// Creates a configuration pointing at the directory at an IP address or host name.
         /// </summary>
-        /// <param name="serverAddress">The newfarm directory's IP address or host name.</param>
-        /// <param name="serverPort">The port the newfarm directory listens on.</param>
-        public NewfarmClientConfig(string serverAddress, ushort serverPort)
+        /// <param name="directoryAddress">The newfarm directory's IP address or host name.</param>
+        /// <param name="directoryPort">The port the newfarm directory listens on.</param>
+        public NewfarmClientConfig(string directoryAddress, ushort directoryPort)
         {
-            ServerAddress = serverAddress ?? throw new ArgumentNullException(nameof(serverAddress));
-            ServerPort = serverPort;
+            DirectoryAddress = directoryAddress ?? throw new ArgumentNullException(nameof(directoryAddress));
+            DirectoryPort = directoryPort;
         }
 
         /// <summary>
         /// Creates a configuration pointing at the directory at an IP address and port.
         /// </summary>
-        /// <param name="serverEndPoint">The newfarm directory to talk to.</param>
-        public NewfarmClientConfig(IPEndPoint serverEndPoint) : this(serverEndPoint.Address.ToString(), (ushort)serverEndPoint.Port) { }
+        /// <param name="directoryIpEndPoint">The newfarm directory to talk to.</param>
+        public NewfarmClientConfig(IPEndPoint directoryIpEndPoint) : this(directoryIpEndPoint.Address.ToString(), (ushort)directoryIpEndPoint.Port) { }
     }
 }

@@ -34,7 +34,7 @@ public sealed class NewfarmDirectoryTests
 
         NewfarmTestPeer host = harness.CreatePeer();
 
-        host.Client.CreateSession();
+        host.Client.OpenSession();
 
         harness.PumpUntil(() => host.CreatedIdentity is not null, NewfarmTestHarness.WaitTimeout, "the session to be created");
 
@@ -66,11 +66,11 @@ public sealed class NewfarmDirectoryTests
         NewfarmTestPeer host = harness.CreatePeer();
         List<NewfarmSessionIdentity> createdIdentities = [];
 
-        host.Client.SessionCreated += createdIdentities.Add;
+        host.Client.SessionOpened += createdIdentities.Add;
 
         // The second call sends the request again before the first answer is read, which is what a retry does.
-        host.Client.CreateSession();
-        host.Client.CreateSession();
+        host.Client.OpenSession();
+        host.Client.OpenSession();
 
         harness.PumpUntil(() => harness.Server.SessionCount == 2, NewfarmTestHarness.WaitTimeout, "the directory to answer both requests");
         harness.PumpFor(TimeSpan.FromMilliseconds(300));
@@ -90,9 +90,9 @@ public sealed class NewfarmDirectoryTests
 
         NewfarmTestPeer host = harness.CreatePeer("localhost");
         string? lookupFailure = null;
-        host.Client.ServerLookupFailed += message => lookupFailure = message;
+        host.Client.DirectoryLookupFailed += message => lookupFailure = message;
 
-        host.Client.CreateSession();
+        host.Client.OpenSession();
 
         harness.PumpUntil(() => host.CreatedIdentity is not null, NewfarmTestHarness.WaitTimeout, "the session to be created at the looked up address");
 
@@ -111,9 +111,9 @@ public sealed class NewfarmDirectoryTests
         // The .invalid top-level domain is reserved never to resolve.
         NewfarmTestPeer host = harness.CreatePeer("newfarm.invalid");
         string? lookupFailure = null;
-        host.Client.ServerLookupFailed += message => lookupFailure = message;
+        host.Client.DirectoryLookupFailed += message => lookupFailure = message;
 
-        host.Client.CreateSession();
+        host.Client.OpenSession();
 
         harness.PumpUntil(() => lookupFailure is not null, NewfarmTestHarness.WaitTimeout, "the lookup to fail");
 
@@ -138,7 +138,7 @@ public sealed class NewfarmDirectoryTests
         {
             NewfarmTestPeer host = harness.CreatePeer();
 
-            host.Client.CreateSession();
+            host.Client.OpenSession();
 
             harness.PumpUntil(() => host.CreatedIdentity is not null, NewfarmTestHarness.WaitTimeout, "a session to be created");
 
@@ -160,7 +160,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         NewfarmTestPeer firstClient = harness.CreatePeer();
         NewfarmTestPeer secondClient = harness.CreatePeer();
@@ -200,7 +200,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         NewfarmTestPeer firstClient = harness.CreatePeer();
 
@@ -235,7 +235,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         NewfarmTestPeer firstClient = harness.CreatePeer();
         NewfarmTestPeer secondClient = harness.CreatePeer();
@@ -270,7 +270,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         NewfarmTestPeer firstClient = harness.CreatePeer();
         NewfarmTestPeer secondClient = harness.CreatePeer();
@@ -304,7 +304,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new(config => config.HostlessGraceMilliseconds = 2000);
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         NewfarmTestPeer doomedClient = harness.CreatePeer();
 
@@ -330,7 +330,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         NewfarmTestPeer deadClient = harness.CreatePeer();
         NewfarmTestPeer lateClient = harness.CreatePeer();
@@ -373,7 +373,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         NewfarmTestPeer impostor = harness.CreatePeer();
 
@@ -441,7 +441,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         NewfarmTestPeer blippedClient = harness.CreatePeer();
 
@@ -463,7 +463,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         NewfarmTestPeer successor = harness.CreatePeer();
         NewfarmTestPeer bystander = harness.CreatePeer();
@@ -509,7 +509,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         string credential = "ROOM-ORIGINAL";
 
@@ -548,7 +548,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         host.Client.PublishCredential(AdapterTag, "ROOM-ORIGINAL");
 
@@ -587,7 +587,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         NewfarmTestPeer successor = harness.CreatePeer();
         NewfarmTestPeer bystander = harness.CreatePeer();
@@ -623,7 +623,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        CreateSession(harness, out NewfarmTestPeer host);
+        OpenSession(harness, out NewfarmTestPeer host);
 
         string longestAllowed = new('r', NewfarmWireFormat.MaximumTextLength);
 
@@ -650,7 +650,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new(config => config.ElectionDeadlineMilliseconds = 30000);
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         NewfarmTestPeer electedPeer = harness.CreatePeer();
         NewfarmTestPeer waitingPeer = harness.CreatePeer();
@@ -680,7 +680,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         AbandonHost(harness, host);
 
@@ -710,7 +710,7 @@ public sealed class NewfarmDirectoryTests
             config.HostlessGraceMilliseconds = 200;
         });
 
-        CreateSession(harness, out NewfarmTestPeer host);
+        OpenSession(harness, out NewfarmTestPeer host);
 
         Assert.Equal(1, harness.Server.SessionCount);
 
@@ -728,7 +728,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         string credential = "ROOM-0001";
 
@@ -756,7 +756,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         NewfarmTestPeer usurper = harness.CreatePeer();
         NewfarmTestPeer waiter = harness.CreatePeer();
@@ -795,7 +795,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         string credential = "ROOM-REAL";
 
@@ -830,7 +830,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         string deadCredential = "ROOM-DEAD";
 
@@ -872,7 +872,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         string liveCredential = "ROOM-LIVE";
 
@@ -910,7 +910,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         string credential = "ROOM-BUSY";
 
@@ -974,7 +974,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         host.Client.PublishCredential(AdapterTag, "ROOM-LIVE");
 
@@ -1015,7 +1015,7 @@ public sealed class NewfarmDirectoryTests
         // surrender and never from the heartbeat lapsing.
         using NewfarmTestHarness harness = new(config => config.HostTimeoutMilliseconds = 30000);
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         host.Client.PublishCredential(AdapterTag, "ROOM-FIRST");
 
@@ -1059,7 +1059,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new(config => config.HostTimeoutMilliseconds = 400);
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         host.Client.PublishCredential(AdapterTag, "ROOM-FIRST");
 
@@ -1089,7 +1089,7 @@ public sealed class NewfarmDirectoryTests
         // thing that can account for the session going is a close newfarm honoured.
         using NewfarmTestHarness harness = new(config => config.HostTimeoutMilliseconds = 30000);
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         NewfarmTestPeer waiter = harness.CreatePeer();
 
@@ -1131,7 +1131,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         NewfarmTestPeer decliningClient = harness.CreatePeer();
 
@@ -1179,8 +1179,8 @@ public sealed class NewfarmDirectoryTests
 
         IPEndPoint serverEndPoint = new(IPAddress.Loopback, harness.Port);
 
-        // The whole of a CreateSession, which padded would be answered with a session id and an epoch.
-        byte[] unpadded = [(byte)NewfarmPacketType.CreateSession];
+        // The whole of a OpenSession, which padded would be answered with a session id and an epoch.
+        byte[] unpadded = [(byte)NewfarmPacketType.OpenSession];
 
         probe.SendTo(unpadded, serverEndPoint);
 
@@ -1192,7 +1192,7 @@ public sealed class NewfarmDirectoryTests
         // Padded, the very same request is answered, so it is the size and nothing else that was refused.
         byte[] padded = new byte[NewfarmWireFormat.MinimumRequestSize];
 
-        padded[0] = (byte)NewfarmPacketType.CreateSession;
+        padded[0] = (byte)NewfarmPacketType.OpenSession;
 
         probe.SendTo(padded, serverEndPoint);
 
@@ -1215,7 +1215,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         // Four bytes each once encoded, which is the worst a value of this length can weigh.
         string longestCredential = string.Concat(Enumerable.Repeat("𝄞", NewfarmWireFormat.MaximumTextLength / 2));
@@ -1264,7 +1264,7 @@ public sealed class NewfarmDirectoryTests
         {
             hosts[i] = harness.CreatePeer();
 
-            hosts[i].Client.CreateSession();
+            hosts[i].Client.OpenSession();
         }
 
         harness.PumpUntil(() => AllHaveIdentity(hosts), NewfarmTestHarness.WaitTimeout, "every host sharing the address to be given a session");
@@ -1319,7 +1319,7 @@ public sealed class NewfarmDirectoryTests
 
         NewfarmTestPeer host = harness.CreatePeer();
 
-        host.Client.CreateSession();
+        host.Client.OpenSession();
 
         harness.PumpUntil(() => host.CreatedIdentity is not null || host.Refusals.Count > 0, NewfarmTestHarness.WaitTimeout, "the host at another address to be answered");
 
@@ -1396,7 +1396,7 @@ public sealed class NewfarmDirectoryTests
 
         NewfarmTestPeer host = harness.CreatePeer();
 
-        host.Client.CreateSession();
+        host.Client.OpenSession();
 
         // Several retries' worth, any of which would be answered by a directory still listening to new addresses.
         harness.PumpFor(TimeSpan.FromMilliseconds(1500));
@@ -1413,7 +1413,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new();
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         NewfarmTestPeer busyClient = harness.CreatePeer();
 
@@ -1444,7 +1444,7 @@ public sealed class NewfarmDirectoryTests
     {
         using NewfarmTestHarness harness = new(config => config.MaximumWaitersPerSession = 2);
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         NewfarmTestPeer firstClient = harness.CreatePeer();
         NewfarmTestPeer secondClient = harness.CreatePeer();
@@ -1490,7 +1490,7 @@ public sealed class NewfarmDirectoryTests
 
         using NewfarmTestHarness harness = new(config => config.MaximumWaitersPerSession = MaximumWaitersPerSession);
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         host.Client.PublishCredential(AdapterTag, "ROOM-LIVE");
 
@@ -1535,7 +1535,7 @@ public sealed class NewfarmDirectoryTests
         // A slow sweep, so nothing is decided between a report and the ask that follows it.
         using NewfarmTestHarness harness = new(config => config.SweepIntervalMilliseconds = 2000);
 
-        NewfarmSessionIdentity identity = CreateSession(harness, out NewfarmTestPeer host);
+        NewfarmSessionIdentity identity = OpenSession(harness, out NewfarmTestPeer host);
 
         host.Client.PublishCredential(AdapterTag, "ROOM-LIVE");
 
@@ -1578,11 +1578,11 @@ public sealed class NewfarmDirectoryTests
     /// <param name="harness">The harness to create the host on.</param>
     /// <param name="host">Receives the peer holding the session.</param>
     /// <returns>The identity the host would distribute.</returns>
-    private static NewfarmSessionIdentity CreateSession(NewfarmTestHarness harness, out NewfarmTestPeer host)
+    private static NewfarmSessionIdentity OpenSession(NewfarmTestHarness harness, out NewfarmTestPeer host)
     {
         host = harness.CreatePeer();
 
-        host.Client.CreateSession();
+        host.Client.OpenSession();
 
         NewfarmTestPeer createdHost = host;
 

@@ -238,7 +238,7 @@ public sealed class NewfarmServer : IDisposable
 
         switch (newfarmPacketType)
         {
-            case NewfarmPacketType.CreateSession:
+            case NewfarmPacketType.OpenSession:
                 HandleCreateSession(senderEndPoint, nowMilliseconds);
                 break;
 
@@ -289,14 +289,14 @@ public sealed class NewfarmServer : IDisposable
     {
         if (!_registry.TryCreateSession(senderEndPoint, nowMilliseconds, out NewfarmSession? session))
         {
-            SendRefused(sessionId: 0, NewfarmRefusalReason.ServerAtCapacity, senderEndPoint);
+            SendRefused(sessionId: 0, NewfarmRefusalReason.DirectoryAtCapacity, senderEndPoint);
 
             return;
         }
 
         Log($"Newfarm opened session [{session!.SessionId:x16}] for host [{senderEndPoint}].");
 
-        int length = NewfarmWireFormat.WriteSessionEpoch(_sendBuffer, NewfarmPacketType.SessionCreated, session.SessionId, session.Epoch);
+        int length = NewfarmWireFormat.WriteSessionEpoch(_sendBuffer, NewfarmPacketType.SessionOpened, session.SessionId, session.Epoch);
 
         Send(length, senderEndPoint);
     }

@@ -1,4 +1,6 @@
-﻿namespace Newfarm.Client
+﻿using System;
+
+namespace Newfarm.Client
 {
     /// <summary>
     /// What a <see cref="NewfarmClient"/> is currently doing, which decides which heartbeat it sends.
@@ -13,7 +15,7 @@
         /// <summary>
         /// The client has asked for a session and is waiting to be told its identity.
         /// </summary>
-        CreatingSession,
+        OpeningSession,
 
         /// <summary>
         /// The client is hosting, and heartbeats newfarm so no replacement is elected.
@@ -29,5 +31,11 @@
         /// The client has been told to host and has not yet published a credential.
         /// </summary>
         Elected,
+
+        /// <summary>
+        /// The former name of <see cref="OpeningSession"/>.
+        /// </summary>
+        [Obsolete("CreatingSession was renamed to OpeningSession; use OpeningSession instead.")]
+        CreatingSession = OpeningSession
     }
 }

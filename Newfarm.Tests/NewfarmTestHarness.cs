@@ -267,10 +267,10 @@ internal sealed class NewfarmTestPeer : IDisposable
     {
         Client = new NewfarmClient(config);
 
-        Client.SessionCreated += OnSessionCreated;
+        Client.SessionOpened += OnSessionOpened;
         Client.ElectedToHost += OnElectedToHost;
         Client.ElectionAborted += OnElectionAborted;
-        Client.CredentialAvailable += OnCredentialAvailable;
+        Client.CredentialReceived += OnCredentialReceived;
         Client.HostingChallenged += OnHostingChallenged;
         Client.HostingRevoked += OnHostingRevoked;
         Client.Refused += OnRefused;
@@ -286,7 +286,7 @@ internal sealed class NewfarmTestPeer : IDisposable
     /// Records the identity newfarm issued.
     /// </summary>
     /// <param name="identity">The identity issued.</param>
-    private void OnSessionCreated(NewfarmSessionIdentity identity)
+    private void OnSessionOpened(NewfarmSessionIdentity identity)
     {
         CreatedIdentity = identity;
     }
@@ -313,7 +313,7 @@ internal sealed class NewfarmTestPeer : IDisposable
     /// Records the credential the session moved to.
     /// </summary>
     /// <param name="credential">Where the session now lives.</param>
-    private void OnCredentialAvailable(NewfarmCredential credential)
+    private void OnCredentialReceived(NewfarmCredential credential)
     {
         ReceivedCredential = credential;
     }
