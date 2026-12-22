@@ -297,7 +297,7 @@ namespace Newfarm.Client
 
             Mode = NewfarmClientMode.OpeningSession;
 
-            BeginRequest(NewfarmPacketType.OpenSession);
+            StartRequest(NewfarmPacketType.OpenSession);
         }
 
         /// <summary>
@@ -320,7 +320,7 @@ namespace Newfarm.Client
 
             ClearUnconfirmedCredential();
 
-            BeginRequest(NewfarmPacketType.AwaitSession);
+            StartRequest(NewfarmPacketType.AwaitSession);
         }
 
         /// <summary>
@@ -408,7 +408,7 @@ namespace Newfarm.Client
 
             Mode = NewfarmClientMode.Waiting;
 
-            BeginRequest(NewfarmPacketType.SurrenderHosting);
+            StartRequest(NewfarmPacketType.SurrenderHosting);
         }
 
         /// <summary>
@@ -433,7 +433,7 @@ namespace Newfarm.Client
 
             Mode = NewfarmClientMode.Waiting;
 
-            BeginRequest(NewfarmPacketType.CredentialUnreachable);
+            StartRequest(NewfarmPacketType.CredentialUnreachable);
         }
 
         /// <summary>
@@ -850,7 +850,7 @@ namespace Newfarm.Client
             /* Asked rather than waited for. A host revoked after the session already moved on is no waiter of newfarm's,
              * so nothing would ever be sent its way; the request is answered with where the session is now, and retried
              * until it is. */
-            BeginRequest(NewfarmPacketType.AwaitSession);
+            StartRequest(NewfarmPacketType.AwaitSession);
 
             HostingRevoked?.Invoke(epoch);
         }
@@ -951,7 +951,7 @@ namespace Newfarm.Client
         /// Sends a request and arms its repeat.
         /// </summary>
         /// <param name="newfarmPacketType">The request to send.</param>
-        private void BeginRequest(NewfarmPacketType newfarmPacketType)
+        private void StartRequest(NewfarmPacketType newfarmPacketType)
         {
             _outstandingRequest = newfarmPacketType;
             _nextRequestRetryMilliseconds = NewfarmClock.Milliseconds + Config.RequestRetryIntervalMilliseconds;
